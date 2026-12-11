@@ -1,0 +1,10 @@
+{
+  "id": "paseo-send-options",
+  "name": "Send Options",
+  "description": "Send prompts with Steer, Queue, or Interrupt using customizable shortcuts and composer controls.",
+  "icon": "assets/icon.png",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.21.0"
+  }
+}
