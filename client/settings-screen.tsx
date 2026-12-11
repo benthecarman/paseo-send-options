@@ -21,11 +21,11 @@ import {
 } from "../shared/behaviors";
 import {
   sendOptionsSettings,
+  type DefaultMode,
   type SendOptionsSettings,
   type ToolbarStyle,
   type VisibilityMode,
 } from "../shared/settings";
-import { SEND_OPTIONS_ICON } from "./icon";
 
 const TOOLBAR_STYLE_OPTIONS: readonly { label: string; value: ToolbarStyle }[] = [
   {
@@ -44,6 +44,12 @@ const TOOLBAR_STYLE_OPTIONS: readonly { label: string; value: ToolbarStyle }[] =
     label: "Hidden (keyboard shortcuts & slash commands only)",
     value: "hidden",
   },
+];
+
+const DEFAULT_MODE_OPTIONS: readonly { label: string; value: DefaultMode }[] = [
+  { label: "Steer", value: "steer" },
+  { label: "Queue", value: "queue" },
+  { label: "Interrupt", value: "interrupt" },
 ];
 
 const VISIBILITY_OPTIONS: readonly { label: string; value: VisibilityMode }[] = [
@@ -147,14 +153,24 @@ export function SendOptionsSettingsScreen({ theme, layout }: PluginSurfaceProps)
             onValueChange={(toolbarStyle) => patch({ toolbarStyle })}
           />
           {values.toolbarStyle !== "hidden" ? (
-            <SettingsSelect
-              label="Visibility"
-              hint="Control when the Send Options control appears in the composer toolbar."
-              value={values.visibility}
-              options={VISIBILITY_OPTIONS}
-              disabled={saving}
-              onValueChange={(visibility) => patch({ visibility })}
-            />
+            <>
+              <SettingsSelect
+                label="Default mode shown"
+                hint="Mode and icon shown in the toolbar (match your Paseo Default send setting)."
+                value={values.defaultMode}
+                options={DEFAULT_MODE_OPTIONS}
+                disabled={saving}
+                onValueChange={(defaultMode) => patch({ defaultMode })}
+              />
+              <SettingsSelect
+                label="Visibility"
+                hint="Control when the Send Options control appears in the composer toolbar."
+                value={values.visibility}
+                options={VISIBILITY_OPTIONS}
+                disabled={saving}
+                onValueChange={(visibility) => patch({ visibility })}
+              />
+            </>
           ) : null}
         </SettingsCard>
       </SettingsSection>
@@ -210,7 +226,7 @@ export function SendOptionsSettingsScreen({ theme, layout }: PluginSurfaceProps)
             hint="Opens the interactive picker modal with all send modes and queued messages."
           >
             <View style={styles.shortcutCell}>
-              <Icon icon={SEND_OPTIONS_ICON} size={15} color={theme.colors.accent} />
+              <Icon name="SendHorizontal" size={15} color={theme.colors.accent} />
               <Shortcut action={PICKER_ACTION.id} />
             </View>
           </SettingsRow>

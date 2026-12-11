@@ -5,7 +5,6 @@ import {
   SendDropdownComposerItem,
 } from "./client/composer-items";
 import { emitClientEvent } from "./client/events";
-import { SEND_OPTIONS_ICON } from "./client/icon";
 import { sendComposerPrompt, sendDirectText } from "./client/send-controller";
 import { SendOptionsSettingsScreen } from "./client/settings-screen";
 import { PICKER_ACTION, SEND_BEHAVIORS } from "./shared/behaviors";
@@ -73,7 +72,7 @@ export default function contribute(client: PluginClientContext) {
     client.addAction({
       id: PICKER_ACTION.id,
       title: PICKER_ACTION.title,
-      icon: SEND_OPTIONS_ICON,
+      icon: "SendHorizontal",
       context: "agent",
       run: ({ agent }) => {
         emitClientEvent({
@@ -128,7 +127,7 @@ export default function contribute(client: PluginClientContext) {
     client.addSettingsScreen({
       id: "preferences",
       title: "Send Options",
-      icon: SEND_OPTIONS_ICON,
+      icon: "SendHorizontal",
       Component: SendOptionsSettingsScreen,
     }),
   );

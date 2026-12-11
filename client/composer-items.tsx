@@ -7,7 +7,7 @@ import {
   useSettings,
 } from "@getpaseo/plugin/client";
 import { Action, Select } from "@getpaseo/plugin/client/ui";
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   SEND_BEHAVIOR_BY_ID,
   SEND_BEHAVIORS,
@@ -25,13 +25,10 @@ import {
   subscribeComposerRegistry,
 } from "./composer-registry";
 import { emitClientEvent, updateCachedSettings } from "./events";
-import { SEND_OPTIONS_ICON } from "./icon";
 import { sendComposerPrompt } from "./send-controller";
 import { useAgentQueue, useAgentSending } from "./use-agent-queue";
 
-const SEND_AS_PLACEHOLDER = "Send as" as const;
-
-type SendAsDropdownValue = typeof SEND_AS_PLACEHOLDER | SendBehavior | "manage-queue";
+type SendAsDropdownValue = SendBehavior | "manage-queue";
 
 function useResolvedSettings(): SendOptionsSettings {
   const settings = useSettings(sendOptionsSettings);
@@ -58,11 +55,14 @@ function useResolvedAgentId(): string | null {
   );
 }
 
-function useSelectedAgentBehavior(agentId: string): SendBehavior {
+function useSelectedAgentBehavior(
+  agentId: string,
+  fallback: SendBehavior,
+): SendBehavior {
   return useSyncExternalStore(
     subscribeComposerRegistry,
-    () => getSelectedBehavior(agentId),
-    () => "queue",
+    () => getSelectedBehavior(agentId, fallback),
+    () => fallback,
   );
 }
 
@@ -94,7 +94,8 @@ function SendAsDropdownForAgent({
   const agent = useAgent(agentId);
   const queue = useAgentQueue(agentId);
   const sending = useAgentSending(agentId);
-  const selectedBehavior = useSelectedAgentBehavior(agentId);
+  const selectedBehavior = useSelectedAgentBehavior(agentId, settings.defaultMode);
+  const [activeSendBehavior, setActiveSendBehavior] = useState<SendBehavior | null>(null);
 
   const hasDraft = composer.prompt.trim().length > 0;
   const isRunning = agent?.status === "running";
@@ -139,11 +140,13 @@ function SendAsDropdownForAgent({
   }
 
   if (settings.toolbarStyle === "picker-button") {
-    const title = queueCount > 0 ? `Send options · ${queueCount}` : "Send options";
+    const defaultMeta = SEND_BEHAVIOR_BY_ID[settings.defaultMode];
+    const title =
+      queueCount > 0 ? `${defaultMeta.label} · ${queueCount}` : defaultMeta.label;
     return (
       <Action
         title={title}
-        icon={SEND_OPTIONS_ICON}
+        icon={defaultMeta.icon}
         disabled={sending}
         onPress={() => {
           emitClientEvent({
@@ -171,17 +174,21 @@ function SendAsDropdownForAgent({
     );
   }
 
-  // Default: "dropdown-send" — single one-step dropdown inside the composer toolbar.
-  const title = queueCount > 0 ? `Send as · ${queueCount}` : "Send as";
+  // Default: "dropdown-send" — shows the current mode's Lucide icon and label.
+  // Picking another mode sends immediately when text is present (or previews the mode while sending),
+  // then returns to the configured default mode so the control matches Enter and stays one-click reusable.
+  const displayedMode = activeSendBehavior ?? settings.defaultMode;
+  const displayedMeta = SEND_BEHAVIOR_BY_ID[displayedMode];
+  const title = queueCount > 0 ? `Send mode · ${queueCount} queued` : "Send mode";
+
   return (
     <Select<SendAsDropdownValue>
       title={title}
-      icon={SEND_OPTIONS_ICON}
-      value={SEND_AS_PLACEHOLDER}
+      icon={displayedMeta.icon}
+      value={displayedMode}
       options={sendAsOptions}
       disabled={sending}
       onValueChange={async ({ value }) => {
-        if (value === SEND_AS_PLACEHOLDER) return;
         if (value === "manage-queue") {
           emitClientEvent({
             type: "open-picker",
@@ -189,14 +196,19 @@ function SendAsDropdownForAgent({
           });
           return;
         }
-        await sendComposerPrompt({
-          agentId,
-          agentStatus: agent?.status ?? null,
-          behavior: value,
-          composer,
-          paseo,
-          settings,
-        });
+        setActiveSendBehavior(value);
+        try {
+          await sendComposerPrompt({
+            agentId,
+            agentStatus: agent?.status ?? null,
+            behavior: value,
+            composer,
+            paseo,
+            settings,
+          });
+        } finally {
+          setActiveSendBehavior(null);
+        }
       }}
     />
   );
@@ -214,7 +226,7 @@ function SendActionForAgent({
   const agent = useAgent(agentId);
   const queue = useAgentQueue(agentId);
   const sending = useAgentSending(agentId);
-  const selectedBehavior = useSelectedAgentBehavior(agentId);
+  const selectedBehavior = useSelectedAgentBehavior(agentId, settings.defaultMode);
 
   const hasDraft = composer.prompt.trim().length > 0;
   const isRunning = agent?.status === "running";

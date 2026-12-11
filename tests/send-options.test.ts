@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { findSvgIconProblem } from "@getpaseo/plugin";
 import type { PluginComposer, PluginPaseoApi } from "@getpaseo/plugin/client";
 import {
   getSelectedBehavior,
@@ -14,7 +13,6 @@ import {
   subscribeClientEvents,
   type SendOptionsClientEvent,
 } from "../client/events";
-import { SEND_OPTIONS_ICON } from "../client/icon";
 import { sendComposerPrompt, sendDirectText } from "../client/send-controller";
 import { SEND_BEHAVIORS } from "../shared/behaviors";
 import {
@@ -90,9 +88,9 @@ function createFakePaseo(
 }
 
 describe("paseo-send-options", () => {
-  it("provides a valid Paseo SVG icon", () => {
-    const problem = findSvgIconProblem(SEND_OPTIONS_ICON.svg);
-    assert.equal(problem, null);
+  it("assigns a distinct Lucide icon to every send mode", () => {
+    const icons = SEND_BEHAVIORS.map((b) => b.icon);
+    assert.deepEqual(icons, ["Navigation", "ListEnd", "Zap"]);
   });
 
   it("includes a valid manifest and PNG logo asset", () => {
@@ -122,6 +120,7 @@ describe("paseo-send-options", () => {
     const parsed = SendOptionsSettingsSchema.parse({});
     assert.deepEqual(parsed, DEFAULT_SEND_OPTIONS_SETTINGS);
     assert.equal(parsed.toolbarStyle, "dropdown-send");
+    assert.equal(parsed.defaultMode, "steer");
     assert.equal(parsed.visibility, "always");
     assert.equal(parsed.confirmInterrupt, false);
     assert.throws(() =>
@@ -161,10 +160,10 @@ describe("paseo-send-options", () => {
       assert.equal(resolveAgentIdForComposer(composerB), "agent-b");
       assert.equal(resolveAgentIdForComposer(draftComposer), null);
 
-      assert.equal(getSelectedBehavior("agent-a"), "queue");
+      assert.equal(getSelectedBehavior("agent-a"), "steer");
       setSelectedBehavior("agent-a", "interrupt");
       assert.equal(getSelectedBehavior("agent-a"), "interrupt");
-      assert.equal(getSelectedBehavior("agent-b"), "queue");
+      assert.equal(getSelectedBehavior("agent-b", "queue"), "queue");
     } finally {
       unregisterMountedAgentComposer("agent-a");
       unregisterMountedAgentComposer("agent-b");

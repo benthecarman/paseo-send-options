@@ -20,7 +20,6 @@ import {
   subscribeClientEvents,
   updateCachedSettings,
 } from "./events";
-import { SEND_OPTIONS_ICON } from "./icon";
 import { sendComposerPrompt } from "./send-controller";
 import { SendOptionsPanel } from "./send-options-panel";
 import { useAgentSending } from "./use-agent-queue";
@@ -111,7 +110,7 @@ export function SendOptionsAgentHost({
     <>
       <Modal
         title="Send Options"
-        icon={<Icon icon={SEND_OPTIONS_ICON} size={18} color={theme.colors.accent} />}
+        icon={<Icon name="SendHorizontal" size={18} color={theme.colors.accent} />}
         open={pickerModalOpen}
         onOpenChange={setPickerModalOpen}
       >

@@ -12,8 +12,12 @@ export type ToolbarStyle = z.infer<typeof ToolbarStyleSchema>;
 export const VisibilityModeSchema = z.enum(["always", "running", "draft-or-running"]);
 export type VisibilityMode = z.infer<typeof VisibilityModeSchema>;
 
+export const DefaultModeSchema = z.enum(["steer", "queue", "interrupt"]);
+export type DefaultMode = z.infer<typeof DefaultModeSchema>;
+
 export const SendOptionsSettingsSchema = z.object({
   toolbarStyle: ToolbarStyleSchema.default("dropdown-send"),
+  defaultMode: DefaultModeSchema.default("steer"),
   visibility: VisibilityModeSchema.default("always"),
   showConfirmationToast: z.boolean().default(true),
   keepFocusAfterSend: z.boolean().default(true),

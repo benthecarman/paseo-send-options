@@ -94,8 +94,11 @@ export function resolveAgentIdForComposer(
   return candidates[0] ?? null;
 }
 
-export function getSelectedBehavior(agentId: string): SendBehavior {
-  return selectedBehaviorByAgent.get(agentId) ?? "queue";
+export function getSelectedBehavior(
+  agentId: string,
+  fallback: SendBehavior = "steer",
+): SendBehavior {
+  return selectedBehaviorByAgent.get(agentId) ?? fallback;
 }
 
 export function setSelectedBehavior(agentId: string, behavior: SendBehavior): void {
