@@ -2,7 +2,7 @@
   "name": "paseo-send-options",
   "private": true,
   "version": "0.1.0",
-  "description": "Paseo plugin adding customizable shortcuts, slash commands, and visual composer controls for Steer, Queue, and Interrupt send modes.",
+  "description": "Paseo plugin adding customizable keyboard shortcuts, Command Center actions, slash commands, and a quick picker modal for Steer, Queue, and Interrupt send modes.",
   "files": [
     "paseo-plugin.json",
     "OVERVIEW.md",

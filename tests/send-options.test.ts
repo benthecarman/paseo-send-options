@@ -3,13 +3,6 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import type { PluginComposer, PluginPaseoApi } from "@getpaseo/plugin/client";
 import {
-  getSelectedBehavior,
-  registerMountedAgentComposer,
-  resolveAgentIdForComposer,
-  setSelectedBehavior,
-  unregisterMountedAgentComposer,
-} from "../client/composer-registry";
-import {
   subscribeClientEvents,
   type SendOptionsClientEvent,
 } from "../client/events";
@@ -116,58 +109,28 @@ describe("paseo-send-options", () => {
     );
   });
 
-  it("parses default settings, validates enums, and migrates v1 settings cleanly", () => {
+  it("parses default settings and migrates v1/v2 settings cleanly to v3", () => {
     const parsed = SendOptionsSettingsSchema.parse({});
     assert.deepEqual(parsed, DEFAULT_SEND_OPTIONS_SETTINGS);
-    assert.equal(parsed.toolbarStyle, "dropdown-send");
-    assert.equal(parsed.defaultMode, "steer");
-    assert.equal(parsed.visibility, "always");
+    assert.equal(parsed.showConfirmationToast, true);
+    assert.equal(parsed.keepFocusAfterSend, true);
     assert.equal(parsed.confirmInterrupt, false);
-    assert.throws(() =>
-      SendOptionsSettingsSchema.parse({ toolbarStyle: "invalid" }),
-    );
 
-    const migratedMenu = SendOptionsSettingsSchema.parse(
+    const migrated = SendOptionsSettingsSchema.parse(
       migrateSendOptionsSettings(
         {
-          displayMode: "menu",
+          toolbarStyle: "dropdown-send",
+          defaultMode: "steer",
           visibility: "running",
           confirmInterrupt: true,
+          showConfirmationToast: false,
         },
-        1,
+        2,
       ),
     );
-    assert.equal(migratedMenu.toolbarStyle, "picker-button");
-    assert.equal(migratedMenu.visibility, "running");
-    assert.equal(migratedMenu.confirmInterrupt, true);
-
-    const migratedAuto = SendOptionsSettingsSchema.parse(
-      migrateSendOptionsSettings({ displayMode: "auto" }, 1),
-    );
-    assert.equal(migratedAuto.toolbarStyle, "dropdown-send");
-  });
-
-  it("resolves agentId for mounted composers and tracks per-agent selected behavior", () => {
-    const composerA = createFakeComposer("Draft A");
-    const composerB = createFakeComposer("Draft B");
-    const draftComposer = createFakeComposer("New agent", "draft");
-
-    registerMountedAgentComposer("agent-a", composerA);
-    registerMountedAgentComposer("agent-b", composerB);
-
-    try {
-      assert.equal(resolveAgentIdForComposer(composerA), "agent-a");
-      assert.equal(resolveAgentIdForComposer(composerB), "agent-b");
-      assert.equal(resolveAgentIdForComposer(draftComposer), null);
-
-      assert.equal(getSelectedBehavior("agent-a"), "steer");
-      setSelectedBehavior("agent-a", "interrupt");
-      assert.equal(getSelectedBehavior("agent-a"), "interrupt");
-      assert.equal(getSelectedBehavior("agent-b", "queue"), "queue");
-    } finally {
-      unregisterMountedAgentComposer("agent-a");
-      unregisterMountedAgentComposer("agent-b");
-    }
+    assert.equal(migrated.confirmInterrupt, true);
+    assert.equal(migrated.showConfirmationToast, false);
+    assert.equal(migrated.keepFocusAfterSend, true);
   });
 
   it("defines unique action IDs, slash commands, and default combos for all 3 behaviors", () => {

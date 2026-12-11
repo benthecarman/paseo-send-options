@@ -8,7 +8,6 @@ import {
   SettingsCard,
   SettingsRow,
   SettingsSection,
-  SettingsSelect,
   SettingsSwitch,
   Shortcut,
   useToast,
@@ -21,42 +20,8 @@ import {
 } from "../shared/behaviors";
 import {
   sendOptionsSettings,
-  type DefaultMode,
   type SendOptionsSettings,
-  type ToolbarStyle,
-  type VisibilityMode,
 } from "../shared/settings";
-
-const TOOLBAR_STYLE_OPTIONS: readonly { label: string; value: ToolbarStyle }[] = [
-  {
-    label: "Send as dropdown (pick Steer / Queue / Interrupt to send)",
-    value: "dropdown-send",
-  },
-  {
-    label: "Mode dropdown + Send button",
-    value: "dropdown-with-button",
-  },
-  {
-    label: "Send Options picker button (opens modal with shortcuts & queue)",
-    value: "picker-button",
-  },
-  {
-    label: "Hidden (keyboard shortcuts & slash commands only)",
-    value: "hidden",
-  },
-];
-
-const DEFAULT_MODE_OPTIONS: readonly { label: string; value: DefaultMode }[] = [
-  { label: "Steer", value: "steer" },
-  { label: "Queue", value: "queue" },
-  { label: "Interrupt", value: "interrupt" },
-];
-
-const VISIBILITY_OPTIONS: readonly { label: string; value: VisibilityMode }[] = [
-  { label: "Always on agent tabs", value: "always" },
-  { label: "Only while agent is running (or queue active)", value: "running" },
-  { label: "When typing a draft or agent is running", value: "draft-or-running" },
-];
 
 export function SendOptionsSettingsScreen({ theme, layout }: PluginSurfaceProps) {
   const settings = useSettings(sendOptionsSettings);
@@ -142,67 +107,6 @@ export function SendOptionsSettingsScreen({ theme, layout }: PluginSurfaceProps)
         </View>
       ) : null}
 
-      <SettingsSection title="Composer toolbar">
-        <SettingsCard>
-          <SettingsSelect
-            label="Control style"
-            hint="Choose how Send Options appears inside the agent composer toolbar."
-            value={values.toolbarStyle}
-            options={TOOLBAR_STYLE_OPTIONS}
-            disabled={saving}
-            onValueChange={(toolbarStyle) => patch({ toolbarStyle })}
-          />
-          {values.toolbarStyle !== "hidden" ? (
-            <>
-              <SettingsSelect
-                label="Default mode shown"
-                hint="Mode and icon shown in the toolbar (match your Paseo Default send setting)."
-                value={values.defaultMode}
-                options={DEFAULT_MODE_OPTIONS}
-                disabled={saving}
-                onValueChange={(defaultMode) => patch({ defaultMode })}
-              />
-              <SettingsSelect
-                label="Visibility"
-                hint="Control when the Send Options control appears in the composer toolbar."
-                value={values.visibility}
-                options={VISIBILITY_OPTIONS}
-                disabled={saving}
-                onValueChange={(visibility) => patch({ visibility })}
-              />
-            </>
-          ) : null}
-        </SettingsCard>
-      </SettingsSection>
-
-      <SettingsSection title="Send behavior">
-        <SettingsCard>
-          <SettingsSwitch
-            label="Confirm before Interrupt"
-            hint="Ask for confirmation before interrupting a running turn."
-            value={values.confirmInterrupt}
-            disabled={saving}
-            onValueChange={(confirmInterrupt) => patch({ confirmInterrupt })}
-          />
-          <SettingsSwitch
-            label="Show confirmation toast"
-            hint="Display a brief toast after sending via Steer, Queue, or Interrupt."
-            value={values.showConfirmationToast}
-            disabled={saving}
-            onValueChange={(showConfirmationToast) =>
-              patch({ showConfirmationToast })
-            }
-          />
-          <SettingsSwitch
-            label="Keep composer focused after send"
-            hint="Return cursor focus to the composer after sending with a control or shortcut."
-            value={values.keepFocusAfterSend}
-            disabled={saving}
-            onValueChange={(keepFocusAfterSend) => patch({ keepFocusAfterSend })}
-          />
-        </SettingsCard>
-      </SettingsSection>
-
       <SettingsSection title="Keyboard shortcuts">
         <SettingsCard>
           {SEND_BEHAVIORS.map((behavior) => (
@@ -237,11 +141,39 @@ export function SendOptionsSettingsScreen({ theme, layout }: PluginSurfaceProps)
         </SettingsCard>
       </SettingsSection>
 
+      <SettingsSection title="Send behavior">
+        <SettingsCard>
+          <SettingsSwitch
+            label="Confirm before Interrupt"
+            hint="Ask for confirmation before interrupting a running turn."
+            value={values.confirmInterrupt}
+            disabled={saving}
+            onValueChange={(confirmInterrupt) => patch({ confirmInterrupt })}
+          />
+          <SettingsSwitch
+            label="Show confirmation toast"
+            hint="Display a brief toast after sending via Steer, Queue, or Interrupt."
+            value={values.showConfirmationToast}
+            disabled={saving}
+            onValueChange={(showConfirmationToast) =>
+              patch({ showConfirmationToast })
+            }
+          />
+          <SettingsSwitch
+            label="Keep composer focused after send"
+            hint="Return cursor focus to the composer after sending with a shortcut."
+            value={values.keepFocusAfterSend}
+            disabled={saving}
+            onValueChange={(keepFocusAfterSend) => patch({ keepFocusAfterSend })}
+          />
+        </SettingsCard>
+      </SettingsSection>
+
       <SettingsSection title="Reset">
         <SettingsCard>
           <SettingsAction
             label="Reset Send Options preferences"
-            hint="Restores default composer toolbar, visibility, and confirmation settings."
+            hint="Restores default confirmation, toast, and focus settings."
             actionLabel="Reset"
             disabled={saving}
             onPress={() => {

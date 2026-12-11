@@ -1,7 +1,7 @@
 {
   "id": "paseo-send-options",
   "name": "Send Options",
-  "description": "Send prompts with Steer, Queue, or Interrupt using customizable shortcuts and composer controls.",
+  "description": "Customizable keyboard shortcuts, Command Center actions, and slash commands for sending prompts as Steer, Queue, or Interrupt.",
   "icon": "assets/icon.png",
   "media": [],
   "requirements": {

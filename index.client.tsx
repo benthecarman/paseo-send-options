@@ -1,9 +1,5 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { SendOptionsAgentHost } from "./client/agent-host";
-import {
-  SendActionComposerItem,
-  SendDropdownComposerItem,
-} from "./client/composer-items";
 import { emitClientEvent } from "./client/events";
 import { sendComposerPrompt, sendDirectText } from "./client/send-controller";
 import { SendOptionsSettingsScreen } from "./client/settings-screen";
@@ -98,7 +94,7 @@ export default function contribute(client: PluginClientContext) {
     }),
   );
 
-  // 3. Register invisible per-agent host (renders no floating pills; hosts modals, toasts, and agent-composer mapping).
+  // 3. Register invisible per-agent host (renders no composer UI; hosts on-demand modals and toasts).
   cleanups.push(
     client.addComposerPillItem({
       id: PICKER_ACTION.pillId,
@@ -107,22 +103,7 @@ export default function contribute(client: PluginClientContext) {
     }),
   );
 
-  // 4. Register native composer toolbar controls (inside the composer box, no floating pills above it).
-  cleanups.push(
-    client.addComposerItem({
-      id: "send-mode-select",
-      Component: SendDropdownComposerItem,
-    }),
-  );
-
-  cleanups.push(
-    client.addComposerItem({
-      id: "send-mode-action",
-      Component: SendActionComposerItem,
-    }),
-  );
-
-  // 5. Register plugin Settings screen.
+  // 4. Register plugin Settings screen.
   cleanups.push(
     client.addSettingsScreen({
       id: "preferences",

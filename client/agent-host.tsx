@@ -13,10 +13,6 @@ import {
   sendOptionsSettings,
 } from "../shared/settings";
 import {
-  registerMountedAgentComposer,
-  unregisterMountedAgentComposer,
-} from "./composer-registry";
-import {
   subscribeClientEvents,
   updateCachedSettings,
 } from "./events";
@@ -26,10 +22,8 @@ import { useAgentSending } from "./use-agent-queue";
 
 /**
  * Invisible per-agent host mounted on visible agent tabs.
- * Renders no pill above the composer; instead it:
- * 1. Links `agentId` to its live `PluginComposer` so composer toolbar items know their agent.
- * 2. Keeps the host settings cache synchronized for keyboard/slash-command handlers.
- * 3. Hosts per-agent toast notifications, the Send Options modal, and the optional Interrupt confirmation modal.
+ * Renders nothing in the composer; only mounts modals on demand (Mod+Alt+O picker
+ * and optional Interrupt confirmation) and bridges toast notifications.
  */
 export function SendOptionsAgentHost({
   agentId,
@@ -54,16 +48,6 @@ export function SendOptionsAgentHost({
       updateCachedSettings(settings.values);
     }
   }, [settings]);
-
-  useEffect(() => {
-    registerMountedAgentComposer(agentId, composer);
-  }, [agentId, composer]);
-
-  useEffect(() => {
-    return () => {
-      unregisterMountedAgentComposer(agentId);
-    };
-  }, [agentId]);
 
   useEffect(() => {
     return subscribeClientEvents((event) => {
