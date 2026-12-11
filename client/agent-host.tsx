@@ -1,25 +1,21 @@
-import type {
-  PluginComposerPillItemProps,
-  PluginComposerPillPopoverProps,
-} from "@getpaseo/plugin/client";
+import type { PluginComposerPillItemProps } from "@getpaseo/plugin/client";
 import {
   useAgent,
   useComposers,
   usePaseo,
   useSettings,
 } from "@getpaseo/plugin/client";
-import { ComposerPill, Icon, Modal, useToast } from "@getpaseo/plugin/client/ui";
+import { Icon, Modal, useToast } from "@getpaseo/plugin/client/ui";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
-  SEND_BEHAVIOR_BY_ID,
-  type SendBehavior,
-} from "../shared/behaviors";
-import {
   DEFAULT_SEND_OPTIONS_SETTINGS,
   sendOptionsSettings,
-  type SendOptionsSettings,
 } from "../shared/settings";
+import {
+  registerMountedAgentComposer,
+  unregisterMountedAgentComposer,
+} from "./composer-registry";
 import {
   subscribeClientEvents,
   updateCachedSettings,
@@ -27,11 +23,31 @@ import {
 import { SEND_OPTIONS_ICON } from "./icon";
 import { sendComposerPrompt } from "./send-controller";
 import { SendOptionsPanel } from "./send-options-panel";
-import { useAgentQueue, useAgentSending } from "./use-agent-queue";
+import { useAgentSending } from "./use-agent-queue";
 
-function useResolvedSettings(): SendOptionsSettings {
+/**
+ * Invisible per-agent host mounted on visible agent tabs.
+ * Renders no pill above the composer; instead it:
+ * 1. Links `agentId` to its live `PluginComposer` so composer toolbar items know their agent.
+ * 2. Keeps the host settings cache synchronized for keyboard/slash-command handlers.
+ * 3. Hosts per-agent toast notifications, the Send Options modal, and the optional Interrupt confirmation modal.
+ */
+export function SendOptionsAgentHost({
+  agentId,
+  theme,
+  layout,
+}: PluginComposerPillItemProps) {
   const settings = useSettings(sendOptionsSettings);
-  const values =
+  const paseo = usePaseo();
+  const toast = useToast();
+  const agent = useAgent(agentId);
+  const composer = useComposers({ agentId })[0] ?? null;
+  const sending = useAgentSending(agentId);
+
+  const [pickerModalOpen, setPickerModalOpen] = useState(false);
+  const [confirmPrompt, setConfirmPrompt] = useState<string | null>(null);
+
+  const resolvedSettings =
     settings.status === "ready" ? settings.values : DEFAULT_SEND_OPTIONS_SETTINGS;
 
   useEffect(() => {
@@ -40,165 +56,15 @@ function useResolvedSettings(): SendOptionsSettings {
     }
   }, [settings]);
 
-  return values;
-}
+  useEffect(() => {
+    registerMountedAgentComposer(agentId, composer);
+  }, [agentId, composer]);
 
-function isVisibilitySatisfied(
-  settings: SendOptionsSettings,
-  isRunning: boolean,
-  hasDraft: boolean,
-  queueCount: number,
-): boolean {
-  switch (settings.visibility) {
-    case "always":
-      return true;
-    case "running":
-      return isRunning || queueCount > 0;
-    case "draft-or-running":
-      return isRunning || hasDraft || queueCount > 0;
-  }
-}
-
-function shouldShowQuickButtons(
-  settings: SendOptionsSettings,
-  compact: boolean,
-): boolean {
-  if (settings.displayMode === "menu") return false;
-  if (settings.displayMode === "auto" && compact) return false;
-  return true;
-}
-
-function shouldShowMenuPill(
-  settings: SendOptionsSettings,
-  compact: boolean,
-): boolean {
-  if (settings.displayMode === "menu" || settings.displayMode === "both") {
-    return true;
-  }
-  if (settings.displayMode === "auto" && compact) {
-    return true;
-  }
-  return false;
-}
-
-function isBehaviorPillEnabled(
-  settings: SendOptionsSettings,
-  behavior: SendBehavior,
-): boolean {
-  switch (behavior) {
-    case "steer":
-      return settings.showSteerPill;
-    case "queue":
-      return settings.showQueuePill;
-    case "interrupt":
-      return settings.showInterruptPill;
-  }
-}
-
-function SendOptionsPopover({
-  agentId,
-  theme,
-  layout,
-  close,
-}: PluginComposerPillPopoverProps) {
-  return (
-    <SendOptionsPanel
-      agentId={agentId}
-      theme={theme}
-      layout={layout}
-      onClose={close}
-    />
-  );
-}
-
-function createQuickSendPill(behavior: SendBehavior) {
-  const meta = SEND_BEHAVIOR_BY_ID[behavior];
-
-  return function QuickSendPill({
-    agentId,
-    layout,
-    openPopover,
-  }: PluginComposerPillItemProps) {
-    const settings = useResolvedSettings();
-    const paseo = usePaseo();
-    const agent = useAgent(agentId);
-    const composer = useComposers({ agentId })[0] ?? null;
-    const queue = useAgentQueue(agentId);
-    const sending = useAgentSending(agentId);
-
-    const hasDraft = (composer?.prompt.trim().length ?? 0) > 0;
-    const isRunning = agent?.status === "running";
-
-    if (
-      !shouldShowQuickButtons(settings, layout.compact) ||
-      !isBehaviorPillEnabled(settings, behavior) ||
-      !isVisibilitySatisfied(settings, isRunning, hasDraft, queue.items.length)
-    ) {
-      return null;
-    }
-
-    const label =
-      behavior === "queue" && queue.items.length > 0
-        ? `${meta.label} · ${queue.items.length}`
-        : meta.label;
-
-    const title = hasDraft
-      ? `${meta.actionTitle}: ${meta.shortDescription}`
-      : `${meta.label} (open Send Options)`;
-
-    const handlePress = () => {
-      if (!hasDraft) {
-        openPopover(SendOptionsPopover);
-        return;
-      }
-      void sendComposerPrompt({
-        agentId,
-        agentStatus: agent?.status ?? null,
-        behavior,
-        composer,
-        paseo,
-        settings,
-      });
+  useEffect(() => {
+    return () => {
+      unregisterMountedAgentComposer(agentId);
     };
-
-    return (
-      <ComposerPill
-        icon={meta.icon}
-        label={label}
-        title={title}
-        disabled={sending}
-        onPress={handlePress}
-      />
-    );
-  };
-}
-
-export const SteerPillItem = createQuickSendPill("steer");
-export const QueuePillItem = createQuickSendPill("queue");
-export const InterruptPillItem = createQuickSendPill("interrupt");
-
-/**
- * Serves two roles on every visible agent tab:
- * 1. Renders the "Send options" menu pill when configured (or on compact/mobile layouts).
- * 2. Hosts the per-agent toast bridge, keyboard-triggered Send Options modal, and
- *    optional Interrupt confirmation modal.
- */
-export function SendOptionsMenuPillItem({
-  agentId,
-  theme,
-  layout,
-  openPopover,
-}: PluginComposerPillItemProps) {
-  const settings = useResolvedSettings();
-  const paseo = usePaseo();
-  const toast = useToast();
-  const agent = useAgent(agentId);
-  const composer = useComposers({ agentId })[0] ?? null;
-  const queue = useAgentQueue(agentId);
-  const sending = useAgentSending(agentId);
-
-  const [pickerModalOpen, setPickerModalOpen] = useState(false);
-  const [confirmPrompt, setConfirmPrompt] = useState<string | null>(null);
+  }, [agentId]);
 
   useEffect(() => {
     return subscribeClientEvents((event) => {
@@ -221,15 +87,6 @@ export function SendOptionsMenuPillItem({
     });
   }, [agentId, toast]);
 
-  const hasDraft = (composer?.prompt.trim().length ?? 0) > 0;
-  const isRunning = agent?.status === "running";
-  const showPill =
-    shouldShowMenuPill(settings, layout.compact) &&
-    isVisibilitySatisfied(settings, isRunning, hasDraft, queue.items.length);
-
-  const label =
-    queue.items.length > 0 ? `Send options · ${queue.items.length}` : "Send options";
-
   const fontSm = theme.fontSize?.sm ?? 12;
   const fontBase = theme.fontSize?.base ?? 14;
 
@@ -241,23 +98,17 @@ export function SendOptionsMenuPillItem({
       behavior: "interrupt",
       composer,
       paseo,
-      settings,
+      settings: resolvedSettings,
       skipInterruptConfirmation: true,
     });
   };
 
+  if (!pickerModalOpen && confirmPrompt === null) {
+    return null;
+  }
+
   return (
     <>
-      {showPill ? (
-        <ComposerPill
-          icon={SEND_OPTIONS_ICON}
-          label={label}
-          title="Choose Steer, Queue, or Interrupt"
-          disabled={sending}
-          onPress={() => openPopover(SendOptionsPopover)}
-        />
-      ) : null}
-
       <Modal
         title="Send Options"
         icon={<Icon icon={SEND_OPTIONS_ICON} size={18} color={theme.colors.accent} />}

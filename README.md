@@ -4,15 +4,19 @@
 
 # Send Options (`paseo-send-options`)
 
-A [Paseo](https://paseo.sh) plugin that gives you both **customizable keybindings** and **visual composer controls** to choose between **Steer**, **Queue**, and **Interrupt** on every send — without changing your default Enter behavior.
+A [Paseo](https://paseo.sh) plugin that gives you both **customizable keybindings** and **in-composer dropdown controls** to choose between **Steer**, **Queue**, and **Interrupt** on every send — without changing your default Enter behavior or adding floating pills above the composer.
 
 ## Features
 
-- **Visual composer pills**: One-click **Steer**, **Queue** (with live queued message count), and **Interrupt** pills right above the agent composer. Automatically adapts to a compact **Send options** menu pill on mobile/compact layouts (or configurable in Settings).
-- **Interactive Send Options popover & modal**: Preview your current draft, see live agent status, pick Steer / Queue / Interrupt with live shortcut badges, and manage queued messages (promote to Steer, promote to Interrupt, or withdraw back into the composer).
+- **In-composer dropdown controls**: Lives directly inside the agent composer's bottom toolbar, with four configurable styles in **Settings → Send Options**:
+  1. **Send as dropdown** *(default)* — Pick **Steer**, **Queue**, or **Interrupt** to send immediately in one step (plus **Manage queue** when messages are queued).
+  2. **Mode dropdown + Send button** — Pick a per-agent send mode in the dropdown and send with the adjacent button.
+  3. **Send Options picker button** — Opens the full modal with all three modes, live shortcut badges, and queued message management.
+  4. **Hidden** — Use keyboard shortcuts, Command Center, and slash commands only.
+- **Live queue management**: Inspect queued messages and promote them to **Steer** or **Interrupt**, or **Withdraw** them back into the composer.
 - **Native Paseo keybindings**: Registered via `client.addAction` and `client.addKeybinding`, so every shortcut appears in **Settings → Shortcuts** and updates live across the UI.
 - **Command Center & slash commands**: Trigger any mode via Command Center or `/steer <msg>`, `/queue <msg>`, and `/interrupt <msg>`.
-- **Host-synced Settings screen**: Configure layout style, visibility rules, per-button toggles (e.g., hide Steer if Enter already steers), optional Interrupt confirmation dialog, confirmation toasts, and focus behavior.
+- **Host-synced Settings screen**: Configure toolbar control style, visibility rules, optional Interrupt confirmation dialog, confirmation toasts, and focus behavior.
 
 ## Default shortcuts
 

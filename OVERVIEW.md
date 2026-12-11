@@ -1,10 +1,12 @@
-Send Options adds direct controls, customizable keyboard shortcuts, Command Center actions, and slash commands for sending prompts to an agent as Steer, Queue, or Interrupt, regardless of your default send setting.
+Send Options adds a dropdown control inside the agent composer toolbar, customizable keyboard shortcuts, Command Center actions, and slash commands for sending prompts as Steer, Queue, or Interrupt, regardless of your default send setting.
 
 ## How it works
 
-Above every agent composer, Send Options can render quick-send pills for Steer, Queue, and Interrupt or collapse them into a single Send options menu pill. Clicking a pill while text is in the composer sends the current draft immediately with that behavior and clears the composer. Clicking a pill while the composer is empty opens a popover showing all three modes, your live keyboard shortcuts, agent status, and any queued messages.
+Inside an agent's composer toolbar, Send Options renders a native dropdown (or picker button, configurable in settings) with no floating pills above the composer. By default, choosing Steer, Queue, or Interrupt from the Send as dropdown immediately sends the current draft with that delivery behavior and clears the composer.
 
-When an agent has queued messages, the Send Options popover lists them and lets you promote a queued message to Steer or Interrupt, or withdraw it back into the composer.
+You can switch the toolbar control in Settings -> Send Options between a one-step Send as dropdown, a persistent Mode dropdown paired with a Send button, a single Send Options picker button that opens a modal with live shortcuts and queued messages, or hidden (shortcuts and slash commands only).
+
+When an agent has queued messages, the dropdown includes a Manage queue option that opens the Send Options modal so you can promote queued messages to Steer or Interrupt, or withdraw them back into the composer.
 
 You can also invoke any send mode from the keyboard, Command Center, or by prefixing a prompt with `/steer`, `/queue`, or `/interrupt`.
 
@@ -25,9 +27,8 @@ All four actions are native Paseo actions and can be rebound under Settings -> S
 
 Settings are stored on the Paseo host and synced across connected clients under Settings -> Send Options:
 
-- Display style: choose Auto (buttons on desktop, menu pill on compact layouts), Quick-send buttons, Quick-send buttons + menu pill, or Single menu pill.
+- Control style: choose Send as dropdown (one-step send), Mode dropdown + Send button, Send Options picker button, or Hidden.
 - Visibility: choose Always on agent tabs, Only while agent is running (or queue active), or When typing a draft or agent is running.
-- Quick-send buttons: toggle individual Steer, Queue, and Interrupt pills on or off. For example, hide Steer when your default send is already Steer.
 - Confirm before Interrupt: require confirmation before interrupting a running turn.
 - Show confirmation toast: show a brief toast after sending.
 - Keep composer focused after send: return cursor focus to the composer after sending through the plugin.

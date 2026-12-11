@@ -4,6 +4,13 @@ import { describe, it } from "node:test";
 import { findSvgIconProblem } from "@getpaseo/plugin";
 import type { PluginComposer, PluginPaseoApi } from "@getpaseo/plugin/client";
 import {
+  getSelectedBehavior,
+  registerMountedAgentComposer,
+  resolveAgentIdForComposer,
+  setSelectedBehavior,
+  unregisterMountedAgentComposer,
+} from "../client/composer-registry";
+import {
   subscribeClientEvents,
   type SendOptionsClientEvent,
 } from "../client/events";
@@ -12,17 +19,21 @@ import { sendComposerPrompt, sendDirectText } from "../client/send-controller";
 import { SEND_BEHAVIORS } from "../shared/behaviors";
 import {
   DEFAULT_SEND_OPTIONS_SETTINGS,
+  migrateSendOptionsSettings,
   SendOptionsSettingsSchema,
 } from "../shared/settings";
 
-function createFakeComposer(initialPrompt: string): PluginComposer & {
+function createFakeComposer(
+  initialPrompt: string,
+  context: PluginComposer["context"] = "agent",
+): PluginComposer & {
   focusedCount: number;
 } {
   let prompt = initialPrompt;
   let focusedCount = 0;
 
   return {
-    context: "agent",
+    context,
     get prompt() {
       return prompt;
     },
@@ -107,15 +118,57 @@ describe("paseo-send-options", () => {
     );
   });
 
-  it("parses default settings and validates enums", () => {
+  it("parses default settings, validates enums, and migrates v1 settings cleanly", () => {
     const parsed = SendOptionsSettingsSchema.parse({});
     assert.deepEqual(parsed, DEFAULT_SEND_OPTIONS_SETTINGS);
-    assert.equal(parsed.displayMode, "auto");
+    assert.equal(parsed.toolbarStyle, "dropdown-send");
     assert.equal(parsed.visibility, "always");
     assert.equal(parsed.confirmInterrupt, false);
     assert.throws(() =>
-      SendOptionsSettingsSchema.parse({ displayMode: "invalid" }),
+      SendOptionsSettingsSchema.parse({ toolbarStyle: "invalid" }),
     );
+
+    const migratedMenu = SendOptionsSettingsSchema.parse(
+      migrateSendOptionsSettings(
+        {
+          displayMode: "menu",
+          visibility: "running",
+          confirmInterrupt: true,
+        },
+        1,
+      ),
+    );
+    assert.equal(migratedMenu.toolbarStyle, "picker-button");
+    assert.equal(migratedMenu.visibility, "running");
+    assert.equal(migratedMenu.confirmInterrupt, true);
+
+    const migratedAuto = SendOptionsSettingsSchema.parse(
+      migrateSendOptionsSettings({ displayMode: "auto" }, 1),
+    );
+    assert.equal(migratedAuto.toolbarStyle, "dropdown-send");
+  });
+
+  it("resolves agentId for mounted composers and tracks per-agent selected behavior", () => {
+    const composerA = createFakeComposer("Draft A");
+    const composerB = createFakeComposer("Draft B");
+    const draftComposer = createFakeComposer("New agent", "draft");
+
+    registerMountedAgentComposer("agent-a", composerA);
+    registerMountedAgentComposer("agent-b", composerB);
+
+    try {
+      assert.equal(resolveAgentIdForComposer(composerA), "agent-a");
+      assert.equal(resolveAgentIdForComposer(composerB), "agent-b");
+      assert.equal(resolveAgentIdForComposer(draftComposer), null);
+
+      assert.equal(getSelectedBehavior("agent-a"), "queue");
+      setSelectedBehavior("agent-a", "interrupt");
+      assert.equal(getSelectedBehavior("agent-a"), "interrupt");
+      assert.equal(getSelectedBehavior("agent-b"), "queue");
+    } finally {
+      unregisterMountedAgentComposer("agent-a");
+      unregisterMountedAgentComposer("agent-b");
+    }
   });
 
   it("defines unique action IDs, slash commands, and default combos for all 3 behaviors", () => {

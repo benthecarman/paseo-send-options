@@ -1,19 +1,14 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
+import { SendOptionsAgentHost } from "./client/agent-host";
 import {
-  InterruptPillItem,
-  QueuePillItem,
-  SendOptionsMenuPillItem,
-  SteerPillItem,
-} from "./client/composer-pills";
+  SendActionComposerItem,
+  SendDropdownComposerItem,
+} from "./client/composer-items";
 import { emitClientEvent } from "./client/events";
 import { SEND_OPTIONS_ICON } from "./client/icon";
 import { sendComposerPrompt, sendDirectText } from "./client/send-controller";
 import { SendOptionsSettingsScreen } from "./client/settings-screen";
-import {
-  PICKER_ACTION,
-  SEND_BEHAVIOR_BY_ID,
-  SEND_BEHAVIORS,
-} from "./shared/behaviors";
+import { PICKER_ACTION, SEND_BEHAVIORS } from "./shared/behaviors";
 
 export default function contribute(client: PluginClientContext) {
   const cleanups: Array<() => void | Promise<void>> = [];
@@ -104,40 +99,31 @@ export default function contribute(client: PluginClientContext) {
     }),
   );
 
-  // 3. Register above-composer visual controls (Steer, Queue, Interrupt + Send Options menu/modal host).
-  cleanups.push(
-    client.addComposerPillItem({
-      id: SEND_BEHAVIOR_BY_ID.steer.pillId,
-      title: SEND_BEHAVIOR_BY_ID.steer.actionTitle,
-      Component: SteerPillItem,
-    }),
-  );
-
-  cleanups.push(
-    client.addComposerPillItem({
-      id: SEND_BEHAVIOR_BY_ID.queue.pillId,
-      title: SEND_BEHAVIOR_BY_ID.queue.actionTitle,
-      Component: QueuePillItem,
-    }),
-  );
-
-  cleanups.push(
-    client.addComposerPillItem({
-      id: SEND_BEHAVIOR_BY_ID.interrupt.pillId,
-      title: SEND_BEHAVIOR_BY_ID.interrupt.actionTitle,
-      Component: InterruptPillItem,
-    }),
-  );
-
+  // 3. Register invisible per-agent host (renders no floating pills; hosts modals, toasts, and agent-composer mapping).
   cleanups.push(
     client.addComposerPillItem({
       id: PICKER_ACTION.pillId,
       title: "Send Options",
-      Component: SendOptionsMenuPillItem,
+      Component: SendOptionsAgentHost,
     }),
   );
 
-  // 4. Register plugin Settings screen.
+  // 4. Register native composer toolbar controls (inside the composer box, no floating pills above it).
+  cleanups.push(
+    client.addComposerItem({
+      id: "send-mode-select",
+      Component: SendDropdownComposerItem,
+    }),
+  );
+
+  cleanups.push(
+    client.addComposerItem({
+      id: "send-mode-action",
+      Component: SendActionComposerItem,
+    }),
+  );
+
+  // 5. Register plugin Settings screen.
   cleanups.push(
     client.addSettingsScreen({
       id: "preferences",

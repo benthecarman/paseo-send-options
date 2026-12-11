@@ -21,17 +21,29 @@ import {
 } from "../shared/behaviors";
 import {
   sendOptionsSettings,
-  type DisplayMode,
   type SendOptionsSettings,
+  type ToolbarStyle,
   type VisibilityMode,
 } from "../shared/settings";
 import { SEND_OPTIONS_ICON } from "./icon";
 
-const DISPLAY_MODE_OPTIONS: readonly { label: string; value: DisplayMode }[] = [
-  { label: "Auto (buttons on desktop, menu on mobile)", value: "auto" },
-  { label: "Quick-send buttons", value: "buttons" },
-  { label: "Quick-send buttons + menu pill", value: "both" },
-  { label: "Single menu pill", value: "menu" },
+const TOOLBAR_STYLE_OPTIONS: readonly { label: string; value: ToolbarStyle }[] = [
+  {
+    label: "Send as dropdown (pick Steer / Queue / Interrupt to send)",
+    value: "dropdown-send",
+  },
+  {
+    label: "Mode dropdown + Send button",
+    value: "dropdown-with-button",
+  },
+  {
+    label: "Send Options picker button (opens modal with shortcuts & queue)",
+    value: "picker-button",
+  },
+  {
+    label: "Hidden (keyboard shortcuts & slash commands only)",
+    value: "hidden",
+  },
 ];
 
 const VISIBILITY_OPTIONS: readonly { label: string; value: VisibilityMode }[] = [
@@ -92,7 +104,6 @@ export function SendOptionsSettingsScreen({ theme, layout }: PluginSurfaceProps)
   }
 
   const { values, revision, saving, saveError } = settings;
-  const showPillToggles = values.displayMode !== "menu";
 
   const patch = (partial: Partial<SendOptionsSettings>) => {
     const next: SendOptionsSettings = { ...values, ...partial };
@@ -125,54 +136,28 @@ export function SendOptionsSettingsScreen({ theme, layout }: PluginSurfaceProps)
         </View>
       ) : null}
 
-      <SettingsSection title="Composer controls">
+      <SettingsSection title="Composer toolbar">
         <SettingsCard>
           <SettingsSelect
-            label="Display style"
-            hint="Choose between one-click pills above the composer or a single Send options menu."
-            value={values.displayMode}
-            options={DISPLAY_MODE_OPTIONS}
+            label="Control style"
+            hint="Choose how Send Options appears inside the agent composer toolbar."
+            value={values.toolbarStyle}
+            options={TOOLBAR_STYLE_OPTIONS}
             disabled={saving}
-            onValueChange={(displayMode) => patch({ displayMode })}
+            onValueChange={(toolbarStyle) => patch({ toolbarStyle })}
           />
-          <SettingsSelect
-            label="Visibility"
-            hint="Control when Send Options pills appear above an agent's composer."
-            value={values.visibility}
-            options={VISIBILITY_OPTIONS}
-            disabled={saving}
-            onValueChange={(visibility) => patch({ visibility })}
-          />
+          {values.toolbarStyle !== "hidden" ? (
+            <SettingsSelect
+              label="Visibility"
+              hint="Control when the Send Options control appears in the composer toolbar."
+              value={values.visibility}
+              options={VISIBILITY_OPTIONS}
+              disabled={saving}
+              onValueChange={(visibility) => patch({ visibility })}
+            />
+          ) : null}
         </SettingsCard>
       </SettingsSection>
-
-      {showPillToggles ? (
-        <SettingsSection title="Quick-send buttons">
-          <SettingsCard>
-            <SettingsSwitch
-              label="Show Steer button"
-              hint="Hide this if your default Enter send is already set to Steer."
-              value={values.showSteerPill}
-              disabled={saving}
-              onValueChange={(showSteerPill) => patch({ showSteerPill })}
-            />
-            <SettingsSwitch
-              label="Show Queue button"
-              hint="One-click Queue pill above the composer (also displays queued count)."
-              value={values.showQueuePill}
-              disabled={saving}
-              onValueChange={(showQueuePill) => patch({ showQueuePill })}
-            />
-            <SettingsSwitch
-              label="Show Interrupt button"
-              hint="One-click Interrupt pill to cancel the active turn and send immediately."
-              value={values.showInterruptPill}
-              disabled={saving}
-              onValueChange={(showInterruptPill) => patch({ showInterruptPill })}
-            />
-          </SettingsCard>
-        </SettingsSection>
-      ) : null}
 
       <SettingsSection title="Send behavior">
         <SettingsCard>
@@ -194,7 +179,7 @@ export function SendOptionsSettingsScreen({ theme, layout }: PluginSurfaceProps)
           />
           <SettingsSwitch
             label="Keep composer focused after send"
-            hint="Return cursor focus to the composer after sending with a button or shortcut."
+            hint="Return cursor focus to the composer after sending with a control or shortcut."
             value={values.keepFocusAfterSend}
             disabled={saving}
             onValueChange={(keepFocusAfterSend) => patch({ keepFocusAfterSend })}
@@ -240,7 +225,7 @@ export function SendOptionsSettingsScreen({ theme, layout }: PluginSurfaceProps)
         <SettingsCard>
           <SettingsAction
             label="Reset Send Options preferences"
-            hint="Restores default composer layout, visibility, and confirmation settings."
+            hint="Restores default composer toolbar, visibility, and confirmation settings."
             actionLabel="Reset"
             disabled={saving}
             onPress={() => {

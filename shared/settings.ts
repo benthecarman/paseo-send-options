@@ -1,18 +1,20 @@
 import { defineSettings } from "@getpaseo/plugin";
 import { z } from "zod";
 
-export const DisplayModeSchema = z.enum(["auto", "buttons", "both", "menu"]);
-export type DisplayMode = z.infer<typeof DisplayModeSchema>;
+export const ToolbarStyleSchema = z.enum([
+  "dropdown-send",
+  "dropdown-with-button",
+  "picker-button",
+  "hidden",
+]);
+export type ToolbarStyle = z.infer<typeof ToolbarStyleSchema>;
 
 export const VisibilityModeSchema = z.enum(["always", "running", "draft-or-running"]);
 export type VisibilityMode = z.infer<typeof VisibilityModeSchema>;
 
 export const SendOptionsSettingsSchema = z.object({
-  displayMode: DisplayModeSchema.default("auto"),
+  toolbarStyle: ToolbarStyleSchema.default("dropdown-send"),
   visibility: VisibilityModeSchema.default("always"),
-  showSteerPill: z.boolean().default(true),
-  showQueuePill: z.boolean().default(true),
-  showInterruptPill: z.boolean().default(true),
   showConfirmationToast: z.boolean().default(true),
   keepFocusAfterSend: z.boolean().default(true),
   confirmInterrupt: z.boolean().default(false),
@@ -23,9 +25,41 @@ export type SendOptionsSettings = z.infer<typeof SendOptionsSettingsSchema>;
 export const DEFAULT_SEND_OPTIONS_SETTINGS: SendOptionsSettings =
   SendOptionsSettingsSchema.parse({});
 
+export function migrateSendOptionsSettings(
+  values: unknown,
+  fromVersion: number,
+): unknown {
+  if (fromVersion >= 2 || typeof values !== "object" || values === null) {
+    return values;
+  }
+  const prev = values as Record<string, unknown>;
+  const prevDisplayMode = prev.displayMode;
+  const toolbarStyle: ToolbarStyle =
+    prevDisplayMode === "menu" ? "picker-button" : "dropdown-send";
+
+  return {
+    toolbarStyle,
+    visibility:
+      prev.visibility === "running" || prev.visibility === "draft-or-running"
+        ? prev.visibility
+        : "always",
+    showConfirmationToast:
+      typeof prev.showConfirmationToast === "boolean"
+        ? prev.showConfirmationToast
+        : true,
+    keepFocusAfterSend:
+      typeof prev.keepFocusAfterSend === "boolean"
+        ? prev.keepFocusAfterSend
+        : true,
+    confirmInterrupt:
+      typeof prev.confirmInterrupt === "boolean" ? prev.confirmInterrupt : false,
+  };
+}
+
 export const sendOptionsSettings = defineSettings({
   id: "preferences",
   scope: "host",
-  version: 1,
+  version: 2,
   schema: SendOptionsSettingsSchema,
+  migrate: migrateSendOptionsSettings,
 });
